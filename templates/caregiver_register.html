@@ -1,0 +1,100 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Caretaker Registration | SeniorCare AI</title>
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<div class="app-container">
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <p class="welcome-text">SENIORCARE AI</p>
+                <h2>Create Your Caretaker Account ❤️</h2>
+            </div>
+            <div class="profile-icon">🛡️</div>
+        </header>
+
+        <section class="mood-panel">
+
+            <div class="section-heading">
+                <span class="tag dark-tag">CARETAKER REGISTRATION</span>
+                <h2>Join someone you care for.</h2>
+                <p>
+                    Create your account and enter the linking
+                    code provided by the senior citizen.
+                </p>
+            </div>
+
+            <form method="POST" action="/caregiver/register">
+
+                <div class="note-area">
+
+                    <label for="name">Full Name</label>
+                    <input
+                        type="text"
+                        id="name"
+                        name="name"
+                        placeholder="Enter your full name"
+                        maxlength="100"
+                        required>
+
+                    <label for="email">Email Address</label>
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        placeholder="Enter your email"
+                        maxlength="120"
+                        required>
+
+                    <label for="password">Create Password</label>
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        placeholder="Create a password"
+                        minlength="8"
+                        required>
+
+                    <label for="link_code">
+                        Senior Linking Code
+                    </label>
+                    <input
+                        type="text"
+                        id="link_code"
+                        name="link_code"
+                        placeholder="Enter senior's linking code"
+                        maxlength="20"
+                        required>
+
+                    <button type="submit" class="save-btn">
+                        Create Caretaker Account ❤️
+                    </button>
+
+                </div>
+
+            </form>
+
+            <p>
+                Already registered?
+                <a href="/caregiver/login">Login here</a>
+            </p>
+
+            <p>
+                <a href="/">← Back to account selection</a>
+            </p>
+
+        </section>
+
+    </main>
+</div>
+
+</body>
+</html>

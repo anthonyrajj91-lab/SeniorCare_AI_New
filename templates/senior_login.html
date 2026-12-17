@@ -1,0 +1,85 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Senior Login | SeniorCare AI</title>
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<div class="app-container">
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <p class="welcome-text">SENIORCARE AI</p>
+                <h2>Welcome Back ❤️</h2>
+            </div>
+            <div class="profile-icon">👵</div>
+        </header>
+
+        <section class="mood-panel">
+
+            <div class="section-heading">
+                <span class="tag dark-tag">SENIOR LOGIN</span>
+                <h2>Login to Your Account</h2>
+                <p>Your wellbeing companion is waiting for you.</p>
+            </div>
+
+            {% if error %}
+                <p class="error-message">{{ error }}</p>
+            {% endif %}
+
+            <form method="POST" action="/senior/login">
+
+                <div class="note-area">
+
+                    <label for="email">Email Address</label>
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        placeholder="Enter your email"
+                        required>
+
+                    <label for="password">Password</label>
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        placeholder="Enter your password"
+                        required>
+
+                    <p>
+                        <a href="/forgot-password">
+                            Forgot Password?
+                        </a>
+                    </p>
+
+                    <button type="submit" class="save-btn">
+                        Login ❤️
+                    </button>
+
+                </div>
+
+            </form>
+
+            <p>
+                New here?
+                <a href="/senior/register">Create an account</a>
+            </p>
+
+            <p>
+                <a href="/">← Back to account selection</a>
+            </p>
+
+        </section>
+
+    </main>
+</div>
+
+</body>
+</html>

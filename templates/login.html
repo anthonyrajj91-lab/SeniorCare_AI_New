@@ -1,0 +1,87 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SeniorCare AI | Login</title>
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<div class="app-container">
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <p class="welcome-text">WELCOME TO SENIORCARE AI</p>
+                <h2>Your wellbeing matters to us ❤️</h2>
+            </div>
+            <div class="profile-icon">💚</div>
+        </header>
+
+        <section class="hero">
+            <div class="hero-content">
+                <span class="tag">YOUR PERSONAL WELLBEING SYSTEM</span>
+                <h1>Care begins<br>with connection.</h1>
+                <p>
+                    A safe and caring space for senior citizens
+                    and their caregivers.
+                </p>
+            </div>
+            <div class="hero-art">🌷</div>
+        </section>
+
+        <section class="features-section">
+            <div class="section-heading">
+                <span class="tag dark-tag">SELECT YOUR ACCOUNT</span>
+                <h2>How would you like to continue?</h2>
+                <p>Choose your login type below.</p>
+            </div>
+
+            <div class="feature-grid">
+
+                <div class="feature-card">
+                    <div class="feature-icon">👵</div>
+                    <h3>Senior Citizen</h3>
+                    <p>
+                        Access your AI companion, daily wellbeing
+                        check-ins and personal history.
+                    </p>
+                    <a href="/senior/register">
+                        <button type="button">Senior Sign Up →</button>
+                    </a>
+                    <a href="/senior/login">
+                        <button type="button">Senior Login →</button>
+                    </a>
+                </div>
+
+                <div class="feature-card">
+                    <div class="feature-icon">🛡️</div>
+                    <h3>Caretaker</h3>
+                    <p>
+                        Connect with a senior citizen and monitor
+                        their wellbeing check-ins and alerts.
+                    </p>
+                    <a href="/caregiver/register">
+                        <button type="button">Caretaker Sign Up →</button>
+                    </a>
+                    <a href="/caregiver/login">
+                        <button type="button">Caretaker Login →</button>
+                    </a>
+                </div>
+
+            </div>
+        </section>
+
+        <footer class="footer">
+            <p>SeniorCare AI ❤️</p>
+            <small>Your wellbeing matters to us.</small>
+        </footer>
+
+    </main>
+</div>
+
+</body>
+</html>

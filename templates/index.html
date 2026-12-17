@@ -1,0 +1,466 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SeniorCare AI | Your Wellbeing Matters</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body data-senior-id="{{ current_user.id }}">
+
+<div class="app-container">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+        <div class="logo">
+            <span>💚</span>
+            <h2>SeniorCare AI</h2>
+        </div>
+
+        <nav>
+            <a href="#home" class="active">🏠 Home</a>
+            <a href="#ai-companion">💬 AI Companion</a>
+            <a href="#mood">💗 Daily Wellbeing</a>
+            <a href="#history">📖 My History</a>
+            <a href="#link-code">🔗 Caregiver Connection</a>
+            <a href="#features">✨ Features</a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <p>Made with ❤️</p>
+            <small>Your wellbeing matters.</small>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content" id="home">
+
+        <!-- TOP BAR -->
+        <header class="topbar">
+            <div>
+                <p class="welcome-text">WELCOME TO SENIORCARE AI</p>
+                <h2>Your wellbeing matters to us ❤️</h2>
+                <p>Welcome, {{ current_user.name }}!</p>
+            </div>
+
+            <div style="display:flex;align-items:center;gap:15px;">
+                <div class="profile-icon">👵</div>
+                <a href="{{ url_for('logout') }}"
+                   style="padding:10px 16px;background:#eaf7ee;color:#236b43;border-radius:10px;text-decoration:none;font-weight:bold;">
+                    Logout ↗
+                </a>
+            </div>
+        </header>
+
+        <!-- HERO -->
+        <section class="hero">
+            <div class="hero-content">
+                <span class="tag">YOUR PERSONAL WELLBEING COMPANION</span>
+
+                <h1>Every day is better<br>when you are cared for.</h1>
+
+                <p>
+                    A little care, a little conversation,
+                    and someone who is always ready to listen.
+                </p>
+
+                <button class="hero-btn" onclick="goToMood()">
+                    Check My Wellbeing ❤️
+                </button>
+            </div>
+
+            <div class="hero-art">🌷</div>
+        </section>
+
+        <!-- DATE -->
+        <div class="date-section">
+            <span>📅 Today</span>
+            <strong id="today"></strong>
+        </div>
+
+        <!-- CAREGIVER LINKING CODE -->
+        <section id="link-code"
+                 style="background:white;padding:28px;border-radius:18px;margin:25px 0;box-shadow:0 5px 20px rgba(0,0,0,0.06);">
+
+            <span class="tag dark-tag">CAREGIVER CONNECTION</span>
+
+            <h2 style="color:#286b48;margin:12px 0;">
+                Connect With Your Caregiver 🔗
+            </h2>
+
+            <p style="color:#666;line-height:1.6;">
+                Share this unique code with your trusted caregiver.
+                They can use it while registering to connect their account
+                with yours.
+            </p>
+
+            <div style="background:#f0f8f2;padding:22px;border-radius:14px;text-align:center;margin-top:18px;">
+
+                <p style="margin-bottom:10px;color:#426b50;">
+                    Your Senior Linking Code
+                </p>
+
+                <h1 id="senior-link-code"
+                    style="font-size:32px;letter-spacing:5px;color:#237347;margin:12px 0;">
+                    {{ current_user.link_code or "Code unavailable" }}
+                </h1>
+
+                {% if current_user.link_code %}
+                <button type="button"
+                        onclick="copySeniorCode()"
+                        style="background:#28784c;color:white;border:none;padding:12px 25px;border-radius:10px;font-size:15px;cursor:pointer;">
+                    📋 Copy My Code
+                </button>
+                {% else %}
+                <p style="color:#a33;">
+                    No linking code is available. Please contact support.
+                </p>
+                {% endif %}
+
+                <p id="copy-code-message"
+                   aria-live="polite"
+                   style="margin-top:12px;color:#237347;"></p>
+
+            </div>
+
+            <p style="font-size:13px;color:#777;margin-top:15px;">
+                🔒 Share this code only with a caregiver you trust.
+            </p>
+
+        </section>
+
+        <!-- FEATURES -->
+        <section class="features-section" id="features">
+
+            <div class="section-heading">
+                <span class="tag dark-tag">YOUR CARE SPACE</span>
+                <h2>Here for you, every day</h2>
+                <p>Explore the support available to you.</p>
+            </div>
+
+            <div class="feature-grid">
+
+                <div class="feature-card">
+                    <div class="feature-icon">💬</div>
+                    <h3>AI Companion</h3>
+                    <p>
+                        Have a friendly conversation
+                        whenever you need someone to listen.
+                    </p>
+                    <button onclick="document.getElementById('ai-companion').scrollIntoView({behavior:'smooth'})">
+                        Chat Now →
+                    </button>
+                </div>
+
+                <div class="feature-card">
+                    <div class="feature-icon">📷</div>
+                    <h3>Photo Support</h3>
+                    <p>
+                        Capture a photo and let AI describe
+                        visible facial details.
+                    </p>
+                    <button onclick="document.getElementById('ai-companion').scrollIntoView({behavior:'smooth'})">
+                        Open Camera →
+                    </button>
+                </div>
+
+                <div class="feature-card">
+                    <div class="feature-icon">📊</div>
+                    <h3>Wellbeing Reports</h3>
+                    <p>
+                        View your check-in history
+                        and understand your wellbeing patterns.
+                    </p>
+                    <button onclick="document.getElementById('history').scrollIntoView({behavior:'smooth'})">
+                        View History →
+                    </button>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- AI COMPANION -->
+        <section class="ai-panel" id="ai-companion">
+
+            <div class="section-heading">
+                <span class="tag dark-tag">AI POWERED SUPPORT</span>
+                <h2>Your AI Companion 💚</h2>
+                <p>
+                    Capture a photo or start a friendly conversation.
+                    I'm here to listen.
+                </p>
+            </div>
+
+            <!-- LIVE CAMERA -->
+            <div class="photo-upload">
+
+                <h3>📷 Live Camera Support</h3>
+
+                <p>
+                    Enable the automatic companion to take one photo,
+                    analyze it, begin speaking, and listen for your reply.
+                </p>
+
+                <div class="automatic-companion-controls">
+                    <button type="button" id="enable-auto-companion-btn">
+                        Enable Automatic Companion
+                    </button>
+                    <button type="button" id="stop-auto-companion-btn" hidden>
+                        Stop Automatic Companion
+                    </button>
+                    <p id="automatic-companion-status" aria-live="polite">
+                        Camera and microphone stay off until you enable them.
+                    </p>
+                </div>
+
+                <video
+                    id="camera-video"
+                    autoplay
+                    playsinline
+                    muted
+                    hidden
+                    style="width:100%;max-width:500px;border-radius:15px;">
+                </video>
+
+                <canvas id="camera-canvas" hidden></canvas>
+
+                <img
+                    id="photo-preview"
+                    alt="Captured photo preview"
+                    hidden
+                    style="width:100%;max-width:500px;max-height:300px;object-fit:contain;border-radius:15px;">
+
+                <div class="camera-controls" hidden>
+
+                    <button type="button" id="start-camera-btn">
+                        📷 Open Camera
+                    </button>
+
+                    <button
+                        type="button"
+                        id="capture-photo-btn"
+                        disabled>
+                        📸 Capture Photo
+                    </button>
+
+                    <button
+                        type="button"
+                        id="stop-camera-btn"
+                        disabled>
+                        ✖ Stop Camera
+                    </button>
+
+                    <button
+                        type="button"
+                        id="analyze-photo-btn"
+                        disabled>
+                        ✨ Analyze Photo
+                    </button>
+
+                </div>
+
+                <div
+                    id="analysis-result"
+                    class="ai-result"
+                    aria-live="polite">
+                </div>
+
+                <p class="privacy-note">
+                    When enabled, the camera takes one photo at each sign-in
+                    and sends it to AI for analysis. After AI speaks, the
+                    microphone listens for your reply and sends its transcript
+                    to the companion. The app does not save the photo or audio.
+                    You can stop this at any time. Your browser will ask for
+                    camera and microphone permission.
+                </p>
+
+            </div>
+
+            <!-- AI CHAT -->
+            <div class="chat-box">
+
+                <h3>💬 Talk With Your AI Companion</h3>
+
+                <p>
+                    Talk about your day, hobbies, memories
+                    or anything on your mind.
+                </p>
+
+                <div
+                    class="chat-messages"
+                    id="chat-messages"
+                    aria-live="polite">
+
+                    <div class="bot-message">
+                        Hello! ❤️ Welcome to SeniorCare AI.
+                        How are you today?
+                    </div>
+
+                </div>
+
+                <div class="emoji-picker">
+                    <button type="button" onclick="addEmoji('😊')">😊</button>
+                    <button type="button" onclick="addEmoji('❤️')">❤️</button>
+                    <button type="button" onclick="addEmoji('😂')">😂</button>
+                    <button type="button" onclick="addEmoji('😢')">😢</button>
+                    <button type="button" onclick="addEmoji('🌷')">🌷</button>
+                    <button type="button" onclick="addEmoji('👋')">👋</button>
+                    <button type="button" onclick="addEmoji('🥰')">🥰</button>
+                </div>
+
+                <div class="chat-input">
+
+                    <input
+                        type="text"
+                        id="chat-input"
+                        placeholder="Write your message here..."
+                        maxlength="1000">
+
+                    <button
+                        type="button"
+                        id="send-chat-btn"
+                        onclick="sendPhotoMessage()">
+                        Send ➤
+                    </button>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- DAILY WELLBEING -->
+        <section class="mood-panel" id="mood">
+
+            <div class="mood-heading">
+                <div>
+                    <span class="tag dark-tag">DAILY WELLBEING</span>
+                    <h2>How are you feeling today?</h2>
+                    <p>
+                        There are no wrong answers. When automatic voice mode
+                        is on, answer the companion aloud and it will save your mood.
+                    </p>
+                </div>
+
+                <div class="heart-art">💗</div>
+            </div>
+
+            <div class="mood-grid">
+
+                <button class="mood-option"
+                        onclick="selectMood(this, 'Very Happy')">
+                    <span>😄</span>
+                    <strong>Very Happy</strong>
+                </button>
+
+                <button class="mood-option"
+                        onclick="selectMood(this, 'Happy')">
+                    <span>🙂</span>
+                    <strong>Happy</strong>
+                </button>
+
+                <button class="mood-option"
+                        onclick="selectMood(this, 'Okay')">
+                    <span>😐</span>
+                    <strong>Okay</strong>
+                </button>
+
+                <button class="mood-option"
+                        onclick="selectMood(this, 'Sad')">
+                    <span>😔</span>
+                    <strong>Sad</strong>
+                </button>
+
+                <button class="mood-option"
+                        onclick="selectMood(this, 'Lonely')">
+                    <span>🥺</span>
+                    <strong>Lonely</strong>
+                </button>
+
+            </div>
+
+            <div class="note-area">
+
+                <label for="mood-note">
+                    Would you like to share anything? (Optional)
+                </label>
+
+                <textarea
+                    id="mood-note"
+                    maxlength="500"
+                    rows="3"
+                    placeholder="Write a little about your day..."></textarea>
+
+                <button
+                    class="save-btn"
+                    id="save-mood"
+                    onclick="saveMood()">
+                    Save My Check-in ❤️
+                </button>
+
+                <p id="mood-message" aria-live="polite"></p>
+
+            </div>
+
+        </section>
+
+        <!-- CHECK-IN HISTORY -->
+        <section class="history-panel" id="history">
+
+            <div class="history-heading">
+                <div>
+                    <span class="tag dark-tag">YOUR JOURNEY</span>
+                    <h2>Previous Check-ins</h2>
+                    <p>Your recent wellbeing entries.</p>
+                </div>
+
+                <span class="history-icon">📖</span>
+            </div>
+
+            <div id="history-list">
+                Loading your check-ins...
+            </div>
+
+        </section>
+
+        <!-- FOOTER -->
+        <footer class="footer">
+            <p>SeniorCare AI ❤️</p>
+            <small>
+                Your wellbeing matters to us.
+                You are never alone.
+            </small>
+        </footer>
+
+    </main>
+</div>
+
+<script>
+function copySeniorCode() {
+    const code = document.getElementById("senior-link-code").textContent.trim();
+    const message = document.getElementById("copy-code-message");
+
+    if (!code || code === "Code unavailable") {
+        message.textContent = "No linking code is available.";
+        return;
+    }
+
+    navigator.clipboard.writeText(code)
+        .then(() => {
+            message.textContent = "❤️ Linking code copied successfully!";
+        })
+        .catch(() => {
+            message.textContent = "Please select and copy the code manually: " + code;
+        });
+}
+</script>
+
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+<script src="{{ url_for('static', filename='js/companion.js') }}"></script>
+
+</body>
+</html>
