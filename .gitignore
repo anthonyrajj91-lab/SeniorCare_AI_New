@@ -25,3 +25,13 @@ pretrained_models/
 *.log
 .DS_Store
 Thumbs.db
+.env
+.env.*
+!.env.example
+*.db
+*.sqlite
+*.sqlite3
+venv/
+.venv/
+__pycache__/
+*.pyc

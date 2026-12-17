@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: seniorcare-ai
+    runtime: python
+    plan: standard
+    buildCommand: pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple "torch==2.11.0+cpu" "torchaudio==2.11.0+cpu" && pip install -r requirements.txt
+    startCommand: gunicorn app:app --workers 1 --threads 4 --timeout 120
+    disk:
+      name: seniorcare-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      - key: DATABASE_URL
+        value: sqlite:////var/data/seniorcare_accounts.db
+      - key: VOICE_MODEL_DIR
+        value: /var/data/pretrained_models/spkrec-ecapa-voxceleb
+      - key: SECRET_KEY
+        generateValue: true
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: VOICE_ENCRYPTION_KEY
+        sync: false

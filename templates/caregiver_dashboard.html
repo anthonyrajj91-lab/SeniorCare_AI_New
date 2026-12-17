@@ -1,0 +1,441 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Caregiver Dashboard | SeniorCare AI</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css', v='3') }}">
+</head>
+
+<body class="caregiver-page">
+
+<div class="app-container caregiver-layout">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar caregiver-sidebar">
+
+        <div class="logo">
+            <span class="logo-icon">💚</span>
+            <div>
+                <h2>SeniorCare <span>AI</span></h2>
+                <small>CARE MANAGEMENT</small>
+            </div>
+        </div>
+
+        <div class="sidebar-label">WORKSPACE</div>
+
+        <nav class="caregiver-nav">
+            <a href="#dashboard" class="active">
+                <span>▦</span> Dashboard
+            </a>
+
+            <a href="#senior-details">
+                <span>♙</span> Linked Senior
+            </a>
+
+            <a href="#weekly-summary">
+                <span>7</span> Weekly Summary
+            </a>
+
+            <a href="#caregiver-companion">
+                <span>✧</span> AI Companion
+            </a>
+
+            <a href="#alerts">
+                <span>♧</span> Caregiver Alerts
+            </a>
+        </nav>
+
+        <div class="sidebar-bottom">
+
+            <div class="sidebar-support">
+                <div class="support-icon">♡</div>
+                <strong>Every day matters.</strong>
+                <p>Your care makes a difference.</p>
+            </div>
+
+            <a href="/logout" class="logout-link">
+                <span>↪</span> Sign out
+            </a>
+
+            <small class="sidebar-copyright">
+                SeniorCare AI · 2026
+            </small>
+        </div>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content caregiver-main" id="dashboard">
+
+        <!-- TOPBAR -->
+        <header class="topbar caregiver-topbar">
+
+            <div>
+                <p class="welcome-text">CAREGIVER WORKSPACE</p>
+                <h2>Welcome back, {{ caregiver_name }} 👋</h2>
+                <p class="topbar-subtitle">
+                    Here's your senior wellbeing overview.
+                </p>
+            </div>
+
+            <div class="profile-icon caregiver-profile">
+                🛡️
+            </div>
+
+        </header>
+
+
+        <!-- HERO -->
+        <section class="hero caregiver-hero">
+
+            <div class="hero-content">
+
+                <span class="tag">YOUR CARE. THEIR COMFORT.</span>
+
+                <h1>
+                    Caring is more<br>
+                    than being there.
+                </h1>
+
+                <p>
+                    Stay connected with your loved one.
+                    Monitor daily check-ins and offer support
+                    whenever it matters.
+                </p>
+
+                <a href="#senior-details" class="caregiver-hero-button">
+                    View linked senior <span>→</span>
+                </a>
+
+            </div>
+
+            <div class="hero-art caregiver-hero-art">
+                <div class="hero-circle">
+                    <span>💚</span>
+                </div>
+                <div class="hero-floating-card">
+                    <span>✦</span>
+                    Care with confidence
+                </div>
+            </div>
+
+        </section>
+
+
+        <!-- OVERVIEW -->
+        <section class="caregiver-overview" id="senior-details">
+
+            <div class="section-heading caregiver-section-heading">
+
+                <div>
+                    <span class="tag dark-tag">CONNECTED ACCOUNT</span>
+                    <h2>Your Linked Senior</h2>
+                    <p>
+                        Stay informed about the person you're caring for.
+                    </p>
+                </div>
+
+                <span class="overview-symbol">♡</span>
+
+            </div>
+
+
+            <div class="caregiver-feature-grid">
+
+                <article class="feature-card caregiver-feature-card">
+
+                    <div class="caregiver-card-top">
+                        <div class="feature-icon">👵</div>
+                        <span class="connection-indicator">
+                            <span></span> LINKED
+                        </span>
+                    </div>
+
+                    <span class="caregiver-card-label">SENIOR PROFILE</span>
+
+                    <h3>{{ senior_name }}</h3>
+
+                    <p>Your connected senior citizen</p>
+
+                </article>
+
+
+                <article class="feature-card caregiver-feature-card">
+
+                    <div class="caregiver-card-top">
+                        <div class="feature-icon">📅</div>
+                        <span class="deadline-label">DAILY ROUTINE</span>
+                    </div>
+
+                    <span class="caregiver-card-label">CHECK-IN SCHEDULE</span>
+
+                    <h3>8:00 PM IST</h3>
+
+                    <p>Expected daily wellbeing check-in deadline</p>
+
+                </article>
+
+            </div>
+
+        </section>
+
+
+        <!-- WEEKLY SENIOR WELLBEING SUMMARY -->
+        <section class="history-panel caregiver-panel weekly-dashboard" id="weekly-summary">
+            <div class="history-heading caregiver-panel-heading">
+                <div>
+                    <span class="tag dark-tag">WEEKLY WELLBEING</span>
+                    <h2>This Week at a Glance</h2>
+                    <p id="weekly-range-text">{{ weekly_range }} | Latest mood recorded for each day</p>
+                    <p class="weekly-live-status" id="weekly-live-status" aria-live="polite">Live updates every 15 seconds</p>
+                </div>
+                <span class="history-icon caregiver-panel-icon">7</span>
+            </div>
+
+            <div class="weekly-summary-stats">
+                <article>
+                    <span>DAYS CHECKED IN</span>
+                    <strong><span id="weekly-days-logged">{{ weekly_days_logged }}</span> <small>of 7</small></strong>
+                </article>
+                <article>
+                    <span>CHECK-INS THIS WEEK</span>
+                    <strong id="weekly-checkin-count">{{ weekly_checkin_count }}</strong>
+                </article>
+            </div>
+
+            <div class="weekly-mood-chart" id="weekly-mood-chart" aria-label="Mood check-in counts for the last seven days">
+                <h3>Reported moods this week</h3>
+                {% set chart_mood_counts = weekly_mood_counts|default({}) %}
+                {% if not weekly_checkin_count %}
+                <p class="mood-chart-empty">No mood check-ins recorded this week yet. The graph updates when the senior checks in.</p>
+                {% endif %}
+                {% for mood, count in chart_mood_counts.items() %}
+                <div class="mood-chart-row" data-mood="{{ mood }}">
+                    <span class="mood-chart-label">{{ mood }}</span>
+                    <div class="mood-chart-track">
+                        <div class="mood-chart-bar" style="width: {{ (count / weekly_checkin_count * 100) if weekly_checkin_count else 0 }}%"></div>
+                    </div>
+                    <strong class="mood-chart-count">{{ count }}</strong>
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="weekly-day-grid" id="weekly-day-grid">
+                {% for day in weekly_days %}
+                <article class="weekly-day-card {% if day.mood %}has-checkin{% endif %}">
+                    <span class="weekly-day-name">{{ day.weekday }}</span>
+                    <span class="weekly-day-date">{{ day.date }}</span>
+                    <span class="weekly-mood-icon">{{ day.mood_icon }}</span>
+                    <strong class="weekly-day-mood">{{ day.mood or "No check-in" }}</strong>
+                    {% if day.count %}
+                    <small>{{ day.count }} check-in{% if day.count != 1 %}s{% endif %}</small>
+                    {% else %}
+                    <small>Not recorded</small>
+                    {% endif %}
+                </article>
+                {% endfor %}
+            </div>
+        </section>
+
+
+        <!-- AI COMPANION -->
+        <section class="history-panel caregiver-panel"
+                 id="caregiver-companion">
+
+            <div class="history-heading caregiver-panel-heading">
+
+                <div>
+                    <span class="tag dark-tag">AI WELLBEING SUPPORT</span>
+                    <h2>AI Companion</h2>
+
+                    <p>
+                        Get guidance and helpful suggestions.
+                        Type a message or use your microphone.
+                    </p>
+                </div>
+
+                <span class="history-icon caregiver-panel-icon">✧</span>
+
+            </div>
+
+
+            <div class="caregiver-chat-wrapper">
+
+                <div class="caregiver-chat-header">
+                    <div class="chat-avatar">🤖</div>
+
+                    <div>
+                        <strong>SeniorCare AI Assistant</strong>
+                        <small>Here to help you</small>
+                    </div>
+
+                    <span class="chat-status">
+                        <span></span> READY
+                    </span>
+                </div>
+
+
+                <div id="caregiver-chat-messages"
+                     class="chat-messages"
+                     aria-live="polite">
+
+                    <div class="bot-message">
+                        Hello! ❤️ I'm your SeniorCare AI companion.
+                        How can I help you today?
+                    </div>
+
+                </div>
+
+
+                <div class="chat-input-area caregiver-chat-input-area">
+
+                    <input
+                        type="text"
+                        id="caregiver-chat-input"
+                        placeholder="Ask me anything..."
+                        autocomplete="off"
+                        aria-label="Message your AI companion">
+
+                    <button type="button"
+                            id="caregiver-mic-btn"
+                            title="Speak your message"
+                            aria-label="Use microphone">
+                        🎤
+                    </button>
+
+                    <button type="button"
+                            id="caregiver-send-btn">
+                        Send ➤
+                    </button>
+
+                </div>
+
+
+                <p id="caregiver-voice-status"
+                   class="caregiver-voice-status"
+                   aria-live="polite">
+                    🎤 Microphone is ready.
+                </p>
+
+                <button type="button"
+                        id="caregiver-stop-voice-btn"
+                        class="caregiver-stop-voice">
+                    🔇 Stop Speaking
+                </button>
+
+            </div>
+
+        </section>
+
+
+        <!-- CAREGIVER ALERTS -->
+        <section class="history-panel caregiver-panel"
+                 id="alerts">
+
+            <div class="history-heading caregiver-panel-heading">
+
+                <div>
+                    <span class="tag dark-tag">CARE MONITORING</span>
+                    <h2>Caregiver Alerts</h2>
+
+                    <p>
+                        Stay updated about missed daily wellbeing check-ins.
+                    </p>
+                </div>
+
+                <span class="history-icon caregiver-alert-icon">🛡️</span>
+
+            </div>
+
+
+            <div class="caregiver-summary caregiver-alert-summary">
+
+                <div class="alert-summary-content">
+
+                    <div class="alert-summary-icon">🔔</div>
+
+                    <div>
+                        <span class="caregiver-card-label">
+                            PENDING NOTIFICATIONS
+                        </span>
+
+                        <h3>
+                            <span id="pending-alert-count">0</span>
+                            <small>pending alerts</small>
+                        </h3>
+                    </div>
+
+                </div>
+
+
+                <div class="alert-summary-right">
+
+                    <p>
+                        Daily check-in deadline
+                        <strong>8:00 PM IST</strong>
+                    </p>
+
+                    <button type="button"
+                            id="refresh-alerts-btn">
+                        ↻ Refresh Alerts
+                    </button>
+
+                </div>
+
+            </div>
+
+
+            <div class="caregiver-alert-list-wrapper">
+
+                <div class="caregiver-list-heading">
+                    <h3>Recent Notifications</h3>
+                    <span>CHECK-IN ACTIVITY</span>
+                </div>
+
+                <div id="caregiver-alert-list"
+                     aria-live="polite">
+                    Loading alerts...
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- FOOTER -->
+        <footer class="footer caregiver-footer">
+
+            <p>
+                <strong>SeniorCare AI</strong>
+                <span> · </span>
+                Caring together, every day.
+            </p>
+
+            <small>
+                Technology with compassion. ❤️
+            </small>
+
+        </footer>
+
+    </main>
+
+</div>
+
+
+<!-- EXISTING JAVASCRIPT - PRESERVED -->
+<script src="{{ url_for('static', filename='js/caregiver.js', v='3') }}"></script>
+
+<script src="{{ url_for('static', filename='js/caregiver-chat.js') }}"></script>
+
+</body>
+</html>
