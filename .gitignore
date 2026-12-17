@@ -1,0 +1,27 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local databases and uploaded data
+*.db
+*.sqlite
+*.sqlite3
+instance/
+uploads/
+
+# Local test recordings and downloaded ML weights
+*.wav
+pretrained_models/
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db

@@ -1,0 +1,14 @@
+
+Flask
+Flask-SQLAlchemy
+Flask-Login
+python-dotenv
+google-genai
+Pillow
+numpy
+soundfile
+torch
+torchaudio
+speechbrain
+gunicorn
+cryptography
