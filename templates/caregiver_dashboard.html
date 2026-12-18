@@ -12,7 +12,7 @@
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/style.css', v='3') }}">
+          href="{{ url_for('static', filename='css/style.css', v='11') }}">
 </head>
 
 <body class="caregiver-page">
@@ -33,12 +33,19 @@
         <div class="sidebar-label">WORKSPACE</div>
 
         <nav class="caregiver-nav">
+            <a href="#medication-support">
+                <span>Rx</span> Medication Support
+            </a>
             <a href="#dashboard" class="active">
                 <span>▦</span> Dashboard
             </a>
 
             <a href="#senior-details">
                 <span>♙</span> Linked Senior
+            </a>
+
+            <a href="#community-finder">
+                <span>◎</span> Nearby Community
             </a>
 
             <a href="#weekly-summary">
@@ -189,6 +196,51 @@
 
         </section>
 
+
+        <!-- LATEST PHOTO SHARED BY THE LINKED SENIOR -->
+        <section class="history-panel caregiver-panel" id="latest-senior-photo">
+            <div class="history-heading caregiver-panel-heading">
+                <div>
+                    <span class="tag dark-tag">SHARED BY YOUR LINKED SENIOR</span>
+                    <h2>Latest Photo</h2>
+                    <p id="caregiver-photo-status" aria-live="polite">Checking for a shared photo...</p>
+                </div>
+                <span class="history-icon caregiver-panel-icon">PHOTO</span>
+            </div>
+            <img id="caregiver-latest-photo" class="caregiver-latest-photo"
+                 alt="Latest photo shared by your linked senior" hidden>
+        </section>
+
+        <section class="history-panel caregiver-panel" id="community-finder">
+            <div class="history-heading caregiver-panel-heading"><div><span class="tag dark-tag">REAL-WORLD CONNECTIONS</span><h2>Nearby clubs and activities</h2><p>Explore local social groups and activities to help your senior connect in person.</p></div></div>
+            <form id="community-search-form" class="community-search-form">
+                <label for="community-location">Town or postcode</label>
+                <input id="community-location" name="location" type="text" maxlength="120" autocomplete="postal-code" placeholder="For example, Mysuru or 570001" required>
+                <button type="submit">Find nearby activities</button>
+            </form>
+            <p class="community-privacy-note">Your location is included in a Google Maps or Google Search link only when you choose a category. Listings and event times are provided by those services; please confirm details with the organizer.</p>
+            <div id="community-search-results" class="community-search-results" aria-live="polite"><p>Enter a town or postcode to browse local options.</p></div>
+        </section>
+
+
+        <section class="history-panel caregiver-panel medication-panel" id="medication-support">
+            <div class="history-heading caregiver-panel-heading"><div><span class="tag dark-tag">MEDICATION SUPPORT</span><h2>Senior's medicine schedule</h2><p>Use the prescription's exact instructions. Repeated missed confirmations are listed here for follow-up.</p></div></div>
+            <form id="medication-plan-form" class="medication-plan-form">
+                <label>Medicine name <input name="medication_name" maxlength="120" required></label>
+                <label>Prescribed instructions <input name="prescribed_instructions" maxlength="250" placeholder="Use the directions on the prescription" required></label>
+                <fieldset><legend>Reminder times</legend>
+                    <input type="time" name="times" aria-label="First reminder time" required>
+                    <input type="time" name="times" aria-label="Second reminder time">
+                    <input type="time" name="times" aria-label="Third reminder time">
+                    <input type="time" name="times" aria-label="Fourth reminder time">
+                    <input type="time" name="times" aria-label="Fifth reminder time">
+                </fieldset>
+                <button type="submit">Save medicine schedule</button>
+            </form>
+            <p id="medication-plan-status" aria-live="polite"></p>
+            <div id="medication-dose-list" aria-live="polite">Loading today's medication schedule...</div>
+            <div id="caregiver-medication-alerts" aria-live="polite">Checking for repeated missed confirmations...</div>
+        </section>
 
         <!-- WEEKLY SENIOR WELLBEING SUMMARY -->
         <section class="history-panel caregiver-panel weekly-dashboard" id="weekly-summary">
@@ -433,7 +485,9 @@
 
 
 <!-- EXISTING JAVASCRIPT - PRESERVED -->
-<script src="{{ url_for('static', filename='js/caregiver.js', v='3') }}"></script>
+<script src="{{ url_for('static', filename='js/caregiver.js', v='8') }}"></script>
+<script src="{{ url_for('static', filename='js/community-finder.js', v='1') }}"></script>
+<script src="{{ url_for('static', filename='js/medication-support.js', v='1') }}"></script>
 
 <script src="{{ url_for('static', filename='js/caregiver-chat.js') }}"></script>
 

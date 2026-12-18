@@ -558,6 +558,27 @@ a {
     margin: 18px 0;
 }
 
+.photo-sharing-consent {
+    margin: 12px 0;
+    padding: 13px 15px;
+    border: 1px solid #dcebe6;
+    border-radius: 12px;
+    background: #f5faf8;
+    color: #47645d;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+#remove-shared-photo-btn {
+    background: #f4e9e9;
+    color: #814d55;
+}
+
+#shared-photo-delete-status {
+    color: var(--muted);
+    font-size: 12px;
+}
+
 .automatic-companion-controls button {
     padding: 13px 18px;
     border: 0;
@@ -1194,6 +1215,21 @@ a {
     }
 }
 
+#caregiver-latest-photo[hidden] {
+    display: none !important;
+}
+
+.caregiver-page .caregiver-latest-photo {
+    display: block;
+    width: 100%;
+    max-width: 520px;
+    max-height: 420px;
+    object-fit: contain;
+    border: 1px solid #e9eef2;
+    border-radius: 15px;
+    background: #f7fafc;
+}
+
 /* Weekly senior wellbeing dashboard */
 .caregiver-page .weekly-summary-stats {
     display: grid;
@@ -1807,3 +1843,83 @@ button:disabled {
         transition-duration: 0.01ms !important;
     }
 }
+/* Shared family calendar and photo album */
+.family-event-form,
+#family-photo-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 18px 0;
+}
+.family-event-form input,
+.family-event-form select,
+#family-photo-form input {
+    min-width: 180px;
+    padding: 12px;
+    border: 1px solid #d7e2e7;
+    border-radius: 10px;
+    font: inherit;
+}
+.family-event-form button,
+#family-photo-form button,
+.family-event-card button {
+    border: 0;
+    border-radius: 10px;
+    padding: 11px 15px;
+    background: #167f78;
+    color: white;
+    font-weight: 700;
+    cursor: pointer;
+}
+.family-event-card {
+    margin: 10px 0;
+    padding: 14px;
+    border-radius: 12px;
+    background: #f3f8f7;
+}
+.family-event-card p { margin: 7px 0; }
+.family-event-card a { display: inline-block; margin: 6px 12px 0 0; }
+.family-event-missed { background: #fff1ed; border-left: 4px solid #c45643; }
+.family-event-reminder { color: #a33d2e; font-weight: 700; }
+.family-photo-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; }
+.family-photo-gallery figure { margin: 0; padding: 10px; background: #f4f8f8; border-radius: 12px; }
+.family-photo-gallery img { width: 100%; height: 160px; object-fit: cover; border-radius: 8px; }
+.family-photo-gallery figcaption { padding-top: 7px; font-size: .9rem; }
+.community-search-form { display: grid; grid-template-columns: minmax(180px, 1fr) auto; gap: 10px; align-items: end; margin: 18px 0; }
+.community-search-form label { grid-column: 1 / -1; font-weight: 700; }
+.community-search-form input { width: 100%; min-height: 48px; padding: 12px; border: 1px solid #d7e2e7; border-radius: 10px; font: inherit; }
+.community-search-form button { min-height: 48px; padding: 10px 18px; border: 0; border-radius: 10px; background: #167f78; color: #fff; font-weight: 800; }
+.community-privacy-note { margin: 10px 0 16px; color: #687887; font-size: .92rem; }
+.community-search-results { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.community-search-results > p { grid-column: 1 / -1; }
+.community-search-card { display: block; padding: 16px; border: 1px solid #dce9e7; border-radius: 12px; background: #f2f8f6; color: #145f5c; font-weight: 800; text-decoration: none; }
+.community-search-card:hover, .community-search-card:focus { background: #e4f2ef; text-decoration: underline; }
+.community-web-search { background: #f1effb; color: #4e458d; }
+@media (max-width: 600px) { .community-search-form { grid-template-columns: 1fr; } }
+.medication-plan-form { display: grid; gap: 14px; margin: 18px 0; }
+.medication-plan-form > label { display: grid; gap: 6px; font-weight: 700; }
+.medication-plan-form input { min-height: 44px; padding: 10px; border: 1px solid #d7e2e7; border-radius: 9px; font: inherit; }
+.medication-plan-form fieldset { display: flex; flex-wrap: wrap; gap: 10px; padding: 12px; border: 1px solid #d7e2e7; border-radius: 10px; }
+.medication-plan-form legend { padding: 0 5px; font-weight: 700; }
+.medication-plan-form button, .medication-reminder-controls button, .medication-dose-actions button, .medication-support-warning button { border: 0; border-radius: 10px; padding: 11px 15px; background: #167f78; color: #fff; font-weight: 800; cursor: pointer; }
+.medication-reminder-controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 12px 0; }
+.medication-dose-card { display: grid; grid-template-columns: 1fr auto; gap: 6px 14px; align-items: center; padding: 14px; margin: 10px 0; border-radius: 12px; background: #f3f8f7; }
+.medication-dose-card > p, .medication-dose-actions, .medication-stop-button { grid-column: 1 / -1; }
+.medication-dose-time { font-weight: 800; color: #145f5c; }
+.medication-dose-due { border-left: 5px solid #d79525; background: #fff8e9; }
+.medication-dose-status { font-weight: 700; }
+.medication-dose-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.medication-dose-actions button:nth-child(2) { background: #596b78; }
+.medication-stop-button { justify-self: start; border: 0; background: transparent; color: #7a4040; text-decoration: underline; cursor: pointer; }
+.medication-support-warning { margin: 10px 0; padding: 14px; border-left: 5px solid #c45643; border-radius: 10px; background: #fff1ed; }
+.companion-avatar-card { display: flex; align-items: center; gap: 16px; margin: 16px 0; padding: 14px 18px; border: 1px solid #d9ebe7; border-radius: 18px; background: linear-gradient(120deg, #f0faf7, #f5f1ff); }
+.companion-avatar-art { position: relative; display: grid; place-items: center; width: 76px; height: 76px; flex: 0 0 76px; border-radius: 50%; background: #d9f1e8; box-shadow: inset 0 -5px 0 rgba(25, 107, 91, .08); }
+.companion-avatar-child { font-size: 0; line-height: 1; }
+.companion-avatar-child::before { content: "\01F9D2"; font-size: 42px; }
+.companion-avatar-expression { position: absolute; right: -3px; bottom: -2px; display: grid; place-items: center; width: 31px; height: 31px; border: 2px solid white; border-radius: 50%; background: #fff; font-size: 19px; transition: transform .2s ease; }
+.companion-avatar-card[data-mood="happy"] .companion-avatar-expression { transform: scale(1.12) rotate(8deg); }
+.companion-avatar-card[data-mood="caring"] .companion-avatar-art { background: #eee8fb; }
+.companion-avatar-card[data-mood="concerned"] .companion-avatar-art { background: #e7eff8; }
+.companion-avatar-copy p { margin: 3px 0; }
+.companion-avatar-copy span { color: #26766e; font-size: .92rem; font-weight: 800; }
+@media (max-width: 480px) { .companion-avatar-card { gap: 11px; padding: 12px; } .companion-avatar-art { width: 62px; height: 62px; flex-basis: 62px; } .companion-avatar-child::before { font-size: 36px; } }

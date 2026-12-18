@@ -1,3 +1,53 @@
+let latestCaregiverPhotoStamp = null;
+let latestCaregiverPhotoUrl = null;
+
+async function loadCaregiverLatestPhoto() {
+    const image = document.getElementById("caregiver-latest-photo");
+    const status = document.getElementById("caregiver-photo-status");
+    if (!image || !status) return;
+
+    try {
+        const metadataResponse = await fetch("/api/caregiver/latest-photo?metadata=1", {
+            cache: "no-store"
+        });
+        if (metadataResponse.status === 404) {
+            status.textContent = "No photo has been shared yet.";
+            image.hidden = true;
+            image.removeAttribute("src");
+            if (latestCaregiverPhotoUrl) URL.revokeObjectURL(latestCaregiverPhotoUrl);
+            latestCaregiverPhotoUrl = null;
+            latestCaregiverPhotoStamp = null;
+            return;
+        }
+        const metadata = await metadataResponse.json();
+        if (!metadataResponse.ok || metadata.status !== "success") {
+            throw new Error(metadata.message || "Unable to check for a shared photo.");
+        }
+
+        if (metadata.captured_at !== latestCaregiverPhotoStamp) {
+            const photoResponse = await fetch("/api/caregiver/latest-photo", {
+                cache: "no-store"
+            });
+            if (!photoResponse.ok) throw new Error("Unable to load the shared photo.");
+            const photoBlob = await photoResponse.blob();
+            const newUrl = URL.createObjectURL(photoBlob);
+            const previousUrl = latestCaregiverPhotoUrl;
+            image.onload = () => {
+                if (previousUrl) URL.revokeObjectURL(previousUrl);
+            };
+            image.src = newUrl;
+            image.hidden = false;
+            latestCaregiverPhotoUrl = newUrl;
+            latestCaregiverPhotoStamp = metadata.captured_at;
+        }
+
+        status.textContent = "Latest photo shared " + metadata.captured_at_label;
+    } catch (error) {
+        status.textContent = "Unable to load the latest shared photo.";
+        console.error("Caregiver photo:", error);
+    }
+}
+
 
 function renderWeeklyMoodChart(moodCounts) {
     const chart = document.getElementById("weekly-mood-chart");
@@ -282,10 +332,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
     loadCaregiverAlerts();
     loadCaregiverCheckinStatus();
+    loadCaregiverLatestPhoto();
 
     setInterval(() => {
         if (document.visibilityState === "visible") {
             loadCaregiverCheckinStatus();
+            loadCaregiverLatestPhoto();
         }
     }, 15000);
 

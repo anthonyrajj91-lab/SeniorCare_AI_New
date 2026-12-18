@@ -7,7 +7,7 @@
     <title>SeniorCare AI | Your Wellbeing Matters</title>
 
     <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/style.css') }}">
+          href="{{ url_for('static', filename='css/style.css', v='11') }}">
 </head>
 
 <body data-senior-id="{{ current_user.id }}">
@@ -22,6 +22,8 @@
         </div>
 
         <nav>
+            <a href="#medications">Medication Reminders</a>
+            <a href="#community-finder">Nearby Community</a>
             <a href="#home" class="active">🏠 Home</a>
             <a href="#ai-companion">💬 AI Companion</a>
             <a href="#mood">💗 Daily Wellbeing</a>
@@ -133,6 +135,21 @@
 
         </section>
 
+        <section class="history-panel" id="community-finder">
+            <span class="tag dark-tag">REAL-WORLD CONNECTIONS</span>
+            <h2>Find people and activities nearby</h2>
+            <p>Enter a town or postcode to explore senior clubs, walking groups, local events, cultural activities, NGOs and volunteer groups.</p>
+            <form id="community-search-form" class="community-search-form">
+                <label for="community-location">Town or postcode</label>
+                <input id="community-location" name="location" type="text" maxlength="120" autocomplete="postal-code" placeholder="For example, Mysuru or 570001" required>
+                <button type="submit">Find nearby activities</button>
+            </form>
+            <p class="community-privacy-note">Your location is included in a Google Maps or Google Search link only when you choose a category. Listings and event times are provided by those services; please confirm details with the organizer.</p>
+            <div id="community-search-results" class="community-search-results" aria-live="polite">
+                <p>Select a town or postcode to see nearby search options.</p>
+            </div>
+        </section>
+
         <!-- FEATURES -->
         <section class="features-section" id="features">
 
@@ -205,6 +222,14 @@
                     analyze it, begin speaking, and listen for your reply.
                 </p>
 
+                <p class="photo-sharing-consent">
+                    Before you enable this: one photo will be sent to AI for analysis
+                    and shared with your linked caregiver. Only the latest photo is
+                    kept; you can remove it below. Your spoken replies are transcribed
+                    and sent to the AI companion. If browser speech recognition is
+                    unavailable, a short microphone recording is sent to AI for transcription.
+                </p>
+
                 <div class="automatic-companion-controls">
                     <button type="button" id="enable-auto-companion-btn">
                         Enable Automatic Companion
@@ -212,6 +237,10 @@
                     <button type="button" id="stop-auto-companion-btn" hidden>
                         Stop Automatic Companion
                     </button>
+                    <button type="button" id="remove-shared-photo-btn">
+                        Remove Shared Photo
+                    </button>
+                    <p id="shared-photo-delete-status" aria-live="polite"></p>
                     <p id="automatic-companion-status" aria-live="polite">
                         Camera and microphone stay off until you enable them.
                     </p>
@@ -270,10 +299,11 @@
                 </div>
 
                 <p class="privacy-note">
-                    When enabled, the camera takes one photo at each sign-in
-                    and sends it to AI for analysis. After AI speaks, the
-                    microphone listens for your reply and sends its transcript
-                    to the companion. The app does not save the photo or audio.
+                    When enabled, one photo is taken at each sign-in, sent to AI
+                    for analysis, and shared with your linked caregiver. The app
+                    keeps only the latest shared photo and replaces it when a
+                    new one is captured. After AI speaks, the microphone listens
+                    for your reply and sends its transcript to the companion.
                     You can stop this at any time. Your browser will ask for
                     camera and microphone permission.
                 </p>
@@ -290,6 +320,13 @@
                     or anything on your mind.
                 </p>
 
+                <label for="companion-language">Conversation language</label>
+                <select id="companion-language" aria-label="Conversation language">
+                    <option value="en">English</option>
+                    <option value="kn">ಕನ್ನಡ (Kannada)</option>
+                    <option value="hi">हिन्दी (Hindi)</option>
+                </select>
+
                 <div
                     class="chat-messages"
                     id="chat-messages"
@@ -300,6 +337,18 @@
                         How are you today?
                     </div>
 
+                </div>
+
+                <div class="companion-avatar-card">
+                    <div class="companion-avatar-art" aria-hidden="true">
+                        <span class="companion-avatar-child">🧒</span>
+                        <span id="companion-avatar-expression" class="companion-avatar-expression">🙂</span>
+                    </div>
+                    <div class="companion-avatar-copy">
+                        <strong>Your virtual AI companion</strong>
+                        <p>A friendly, caring voice with a grandchild-like warmth.</p>
+                        <span id="companion-avatar-status" aria-live="polite">Ready to listen</span>
+                    </div>
                 </div>
 
                 <div class="emoji-picker">
@@ -331,6 +380,30 @@
 
             </div>
 
+        </section>
+
+        <section class="history-panel medication-panel" id="medications">
+            <span class="tag dark-tag">MEDICATION ROUTINE</span>
+            <h2>Medicine reminders</h2>
+            <p>Enter only the medicine and schedule provided by your healthcare professional. A reminder is not proof that a dose was taken.</p>
+            <form id="medication-plan-form" class="medication-plan-form">
+                <label>Medicine name <input name="medication_name" maxlength="120" required></label>
+                <label>Prescribed instructions <input name="prescribed_instructions" maxlength="250" placeholder="Use the directions on the prescription" required></label>
+                <fieldset><legend>Reminder times</legend>
+                    <input type="time" name="times" aria-label="First reminder time" required>
+                    <input type="time" name="times" aria-label="Second reminder time">
+                    <input type="time" name="times" aria-label="Third reminder time">
+                    <input type="time" name="times" aria-label="Fourth reminder time">
+                    <input type="time" name="times" aria-label="Fifth reminder time">
+                </fieldset>
+                <button type="submit">Save medicine schedule</button>
+            </form>
+            <p id="medication-plan-status" aria-live="polite"></p>
+            <div class="medication-reminder-controls">
+                <button type="button" id="enable-medication-notifications">Enable browser reminders</button>
+                <span id="medication-notification-status" aria-live="polite">Reminders appear while this dashboard is open.</span>
+            </div>
+            <div id="medication-dose-list" aria-live="polite">Loading today's medication schedule...</div>
         </section>
 
         <!-- DAILY WELLBEING -->
@@ -460,7 +533,9 @@ function copySeniorCode() {
 </script>
 
 <script src="{{ url_for('static', filename='js/script.js') }}"></script>
-<script src="{{ url_for('static', filename='js/companion.js') }}"></script>
+<script src="{{ url_for('static', filename='js/companion.js', v='19') }}"></script>
+<script src="{{ url_for('static', filename='js/community-finder.js', v='1') }}"></script>
+<script src="{{ url_for('static', filename='js/medication-support.js', v='1') }}"></script>
 
 </body>
 </html>

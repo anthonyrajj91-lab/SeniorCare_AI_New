@@ -2,18 +2,90 @@
 let cameraStream = null;
 let photoData = null;
 let photoAnalysis = "";
+let detectedEmotion = "UNKNOWN";
 let conversationHistory = [];
 
 let speechRecognition = null;
 let isListening = false;
 let recognitionStarting = false;
+let transcriptionFallbackEnabled = false;
+let transcriptionFallbackRecording = false;
+let transcriptionFailureCount = 0;
 let automaticCompanionEnabled = false;
 let moodCheckinAwaitingResponse = false;
+const companionLanguage = document.getElementById("companion-language");
+if (companionLanguage) {
+    const languageLabels = { en: "English", kn: "Kannada", hi: "Hindi" };
+    Array.from(companionLanguage.options).forEach(option => {
+        option.textContent = languageLabels[option.value] || option.textContent;
+    });
+    const savedLanguage = localStorage.getItem("seniorcare:companion-language");
+    if (["en", "hi", "kn"].includes(savedLanguage)) companionLanguage.value = savedLanguage;
+    companionLanguage.addEventListener("change", () => {
+        localStorage.setItem("seniorcare:companion-language", companionLanguage.value);
+        updateVoiceStatus("Conversation language updated.");
+    });
+}
+
+function getCompanionLanguage() {
+    return companionLanguage?.value || "en";
+}
+
+function getSpeechLocale() {
+    return { en: "en-IN", hi: "hi-IN", kn: "kn-IN" }[getCompanionLanguage()] || "en-IN";
+}
+
+function getMoodPromptLegacy() {
+    const prompts = {
+        en: "For your daily check-in, say one option: Very Happy, Happy, Okay, Sad, or Lonely. I will save the mood you say.",
+        hi: "आज की भावनात्मक जाँच के लिए कहें: बहुत खुश, खुश, ठीक, दुखी, या अकेला। मैं आपका जवाब सहेज लूँगा।",
+        kn: "ಇಂದಿನ ಭಾವನೆ ಪರಿಶೀಲನೆಗೆ ಹೇಳಿ: ತುಂಬಾ ಸಂತೋಷ, ಸಂತೋಷ, ಪರವಾಗಿಲ್ಲ, ದುಃಖ, ಅಥವಾ ಒಂಟಿತನ. ನೀವು ಹೇಳಿದ ಭಾವನೆಯನ್ನು ಉಳಿಸುತ್ತೇನೆ."
+    };
+    return prompts[getCompanionLanguage()] || prompts.en;
+}
+
+async function getMoodPrompt() {
+    const languageNames = { en: "English", hi: "Hindi", kn: "Kannada" };
+    const language = getCompanionLanguage();
+    try {
+        const response = await fetch("/api/photo-chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                message: `Please give me a short daily mood check-in prompt in ${languageNames[language] || "English"}. Ask me to say one of these moods, translating the choices: Very Happy, Happy, Okay, Sad, or Lonely. Say you will save my answer. Ask no other question.`,
+                history: [], language, emotion: detectedEmotion
+            })
+        });
+        const data = await readPhotoApiResponse(response, "The multilingual check-in");
+        return data.reply;
+    } catch (error) {
+        console.error("Localized mood prompt:", error);
+        return "For your daily check-in, please say: Very Happy, Happy, Okay, Sad, or Lonely.";
+    }
+}
+
+async function getCompanionOpening() {
+    const languageNames = { en: "English", hi: "Hindi", kn: "Kannada" };
+    const language = getCompanionLanguage();
+    const response = await fetch("/api/photo-chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            message: `Greet me warmly in ${languageNames[language] || "English"} and ask how my day is going. Do not claim to know how I feel from my face.`,
+            history: [], photo_analysis: photoAnalysis, emotion: detectedEmotion, language
+        })
+    });
+    const data = await readPhotoApiResponse(response, "The companion conversation");
+    return data.reply;
+}
 
 const automaticStartButton = document.getElementById("enable-auto-companion-btn");
 const automaticStopButton = document.getElementById("stop-auto-companion-btn");
 const automaticStatus = document.getElementById("automatic-companion-status");
-const automaticConsentKey = `seniorcare:auto-companion:${document.body.dataset.seniorId || "senior"}`;
+const removeSharedPhotoButton = document.getElementById("remove-shared-photo-btn");
+const sharedPhotoDeleteStatus = document.getElementById("shared-photo-delete-status");
+const automaticConsentKey = `seniorcare:auto-companion:v2:${document.body.dataset.seniorId || "senior"}`;
+localStorage.removeItem(`seniorcare:auto-companion:${document.body.dataset.seniorId || "senior"}`);
 
 const video = document.getElementById("camera-video");
 const canvas = document.getElementById("camera-canvas");
@@ -27,25 +99,143 @@ const analyzeButton = document.getElementById("analyze-photo-btn");
 const result = document.getElementById("analysis-result");
 const chatInput = document.getElementById("chat-input");
 const chatMessages = document.getElementById("chat-messages");
+const companionAvatarExpression = document.getElementById("companion-avatar-expression");
+const companionAvatarStatus = document.getElementById("companion-avatar-status");
 
+async function readPhotoApiResponse(response, actionLabel) {
+    const contentType = response.headers.get("content-type") || "";
+    if (!contentType.includes("application/json")) {
+        if (response.redirected) {
+            throw new Error(`${actionLabel} was redirected. Sign in with the senior account, then reload the page.`);
+        }
+        if (response.status === 404) {
+            const detail = actionLabel === "Photo sharing"
+                ? "Caregiver photo sharing is not available on this server; the photo will not reach the caregiver."
+                : `${actionLabel} is missing from this server. Deploy or restart the latest backend.`;
+            throw new Error(detail);
+        }
+        throw new Error(`${actionLabel} returned a web page instead of data (HTTP ${response.status}). Check the Flask terminal for the server error.`);
+    }
+    const data = await response.json();
+    if (!response.ok || data.status !== "success") {
+        throw new Error(data.message || `${actionLabel} failed. Please try again.`);
+    }
+    return data;
+}
+
+function updateCompanionAvatarMood(message) {
+    if (!companionAvatarExpression) return;
+    let words = String(message || "").toLowerCase();
+    const negatesMood = /\b(?:not|never|don't|dont|do not)\s+(?:feeling\s+)?(?:sad|lonely|angry|mad|happy)\b/.test(words);
+    words = words.replace(/\b(?:not|never|don't|dont|do not)\s+(?:feeling\s+)?(?:sad|lonely|angry|mad|happy)\b/g, "");
+    let expression = "\u{1F642}";
+    let mood = "neutral";
+    if (/\b(angry|mad|furious|frustrated)\b|\u0917\u0941\u0938\u094d\u0938\u093e|\u0C95\u0CCB\u0CAA/.test(words)) {
+        expression = "\u{1F61F}";
+        mood = "concerned";
+    } else if (/\b(sad|lonely|down|upset|unhappy|miss someone)\b|\u0926\u0941\u0916\u0940|\u0909\u0926\u093e\u0938|\u0905\u0915\u0947\u0932\u093e|\u0C92\u0C82\u0C9F\u0CBF|\u0CA6\u0CC1\u0C83\u0C96|\u0CAC\u0CC7\u0CB8\u0CB0/.test(words)) {
+        expression = "\u{1F97A}";
+        mood = "caring";
+    } else if (/\b(happy|glad|excited|wonderful|great|good day|joyful)\b|\u0916\u0941\u0936|\u0CB8\u0C82\u0CA4\u0CCB\u0CB7|\u0C96\u0CC1\u0CB7\u0CBF/.test(words)) {
+        expression = "\u{1F604}";
+        mood = "happy";
+    } else if (negatesMood || /\b(okay|ok|fine|alright|well|not bad)\b|\u0920\u0940\u0915|\u0CB8\u0CB0\u0CBF|\u0CAA\u0CB0\u0CB5\u0CBE\u0C97\u0CBF\u0CB2\u0CCD\u0CB2/.test(words)) {
+        expression = "\u{1F642}";
+        mood = "neutral";
+    } else if (detectedEmotion === "SAD") {
+        expression = "\u{1F97A}";
+        mood = "caring";
+    } else if (detectedEmotion === "ANGRY") {
+        expression = "\u{1F61F}";
+        mood = "concerned";
+    } else if (detectedEmotion === "HAPPY") {
+        expression = "\u{1F604}";
+        mood = "happy";
+    }
+    companionAvatarExpression.textContent = expression;
+    companionAvatarExpression.closest(".companion-avatar-card")?.setAttribute("data-mood", mood);
+}
+
+function updateCompanionAvatarActivity(message) {
+    if (companionAvatarStatus) companionAvatarStatus.textContent = message;
+}
+
+updateCompanionAvatarMood("");
+
+
+async function startAudioTranscriptionFallback() {
+    if (transcriptionFallbackRecording) return;
+    const automaticAtStart = automaticCompanionEnabled;
+    transcriptionFallbackRecording = true;
+    try {
+        updateVoiceStatus(`Listening in ${getSpeechLocale()}... Speak now.`);
+        const audioBlob = await recordVoiceAsWav(5000);
+        if (automaticAtStart && !automaticCompanionEnabled) return;
+        const formData = new FormData();
+        formData.append("audio", audioBlob, "voice-message.wav");
+        formData.append("language", getCompanionLanguage());
+        const response = await fetch("/api/transcribe-audio", { method: "POST", body: formData });
+        const contentType = response.headers.get("content-type") || "";
+        if (!contentType.includes("application/json")) {
+            if (response.status === 404) throw new Error("Multilingual microphone support is not installed on this server. Deploy the latest routes/ai_routes.py.");
+            throw new Error("The voice transcription service returned an unexpected page. Check the server and reload.");
+        }
+        const data = await response.json();
+        if (!response.ok || data.status !== "success") throw new Error(data.message || "Voice transcription failed.");
+        transcriptionFailureCount = 0;
+        const transcript = String(data.transcript || "").trim();
+        if (transcript) {
+            if (chatInput) chatInput.value = transcript;
+            await handleRecognizedSpeech(transcript);
+        } else if (automaticCompanionEnabled) {
+            updateVoiceStatus("I did not hear words yet. Listening again...");
+            window.setTimeout(startVoiceInput, 500);
+        } else {
+            updateVoiceStatus("I did not hear words. Tap the microphone and try again.");
+        }
+    } catch (error) {
+        console.error("Audio transcription fallback:", error);
+        updateVoiceStatus(error.message || "Microphone transcription failed. Check microphone permission.");
+        if (automaticCompanionEnabled) {
+            transcriptionFailureCount += 1;
+            if (error.name === "NotAllowedError" || error.name === "SecurityError") {
+                automaticCompanionEnabled = false;
+                localStorage.removeItem(automaticConsentKey);
+                updateAutomaticControls(false, "Microphone permission is unavailable. Allow microphone access, then enable the companion again.");
+            } else if (error.message?.includes("not installed on this server") || transcriptionFailureCount >= 3) {
+                automaticCompanionEnabled = false;
+                localStorage.removeItem(automaticConsentKey);
+                updateAutomaticControls(false, error.message || "Voice transcription is unavailable. Check the server and try again later.");
+            } else {
+                window.setTimeout(startVoiceInput, 2500);
+            }
+        }
+    } finally {
+        transcriptionFallbackRecording = false;
+    }
+}
 
 async function startVoiceInput() {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) {
-        updateVoiceStatus("Voice recognition is unavailable. Please use Chrome or Edge.");
-        automaticCompanionEnabled = false;
-        localStorage.removeItem(automaticConsentKey);
-        updateAutomaticControls(false, "Voice recognition is unavailable. You can still type messages.");
+    if (transcriptionFallbackEnabled) {
+        startAudioTranscriptionFallback();
         return;
     }
-    if (isListening || recognitionStarting) return;
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+        transcriptionFallbackEnabled = true;
+        updateVoiceStatus("Using multilingual voice transcription...");
+        startAudioTranscriptionFallback();
+        return;
+    }
+    if (isListening || recognitionStarting || transcriptionFallbackRecording) return;
 
     try {
         updateVoiceStatus("Listening for your message...");
+        updateCompanionAvatarActivity("Listening to you...");
         recognitionStarting = true;
         let receivedSpeech = false;
         speechRecognition = new SpeechRecognition();
-        speechRecognition.lang = "en-IN";
+        speechRecognition.lang = getSpeechLocale();
         speechRecognition.continuous = false;
         speechRecognition.interimResults = false;
         speechRecognition.maxAlternatives = 1;
@@ -65,10 +255,15 @@ async function startVoiceInput() {
         speechRecognition.onerror = function (event) {
             console.error("Speech recognition error:", event.error);
             recognitionStarting = false;
-            updateVoiceStatus(event.error === "not-allowed" || event.error === "service-not-allowed"
-                ? "Microphone permission was denied. Enable it in your browser to continue."
-                : "Microphone listening stopped. Please try again.");
-            if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+            if (["language-not-supported", "network", "service-not-allowed"].includes(event.error)) {
+                transcriptionFallbackEnabled = true;
+                updateVoiceStatus("Switching to multilingual voice transcription...");
+            } else {
+                updateVoiceStatus(event.error === "not-allowed"
+                    ? "Microphone permission was denied. Enable it in your browser to continue."
+                    : "Microphone listening stopped. Please try again.");
+            }
+            if (event.error === "not-allowed") {
                 automaticCompanionEnabled = false;
                 localStorage.removeItem(automaticConsentKey);
                 updateAutomaticControls(false, "Automatic listening is off because microphone access is unavailable.");
@@ -77,8 +272,16 @@ async function startVoiceInput() {
         speechRecognition.onend = function () {
             isListening = false;
             recognitionStarting = false;
+            if (!automaticCompanionEnabled) updateCompanionAvatarActivity("Ready to listen");
+            if (transcriptionFallbackEnabled && !receivedSpeech) {
+                window.setTimeout(startAudioTranscriptionFallback, 250);
+                return;
+            }
             if (automaticCompanionEnabled && !receivedSpeech) {
-                window.setTimeout(startVoiceInput, 800);
+                window.setTimeout(() => {
+                    if (transcriptionFallbackEnabled) startAudioTranscriptionFallback();
+                    else startVoiceInput();
+                }, 800);
             }
         };
         speechRecognition.start();
@@ -86,7 +289,12 @@ async function startVoiceInput() {
         console.error("Microphone error:", error);
         isListening = false;
         recognitionStarting = false;
-        updateVoiceStatus("Unable to start microphone listening. Check browser permission.");
+        if (error.name === "language-not-supported" || error.name === "NotSupportedError") {
+            transcriptionFallbackEnabled = true;
+            startAudioTranscriptionFallback();
+        } else {
+            updateVoiceStatus("Unable to start microphone listening. Check browser permission.");
+        }
     }
 }
 
@@ -143,18 +351,29 @@ function speakAIReply(message) {
     }
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(message);
-    utterance.lang = "en-IN";
+    const locale = getSpeechLocale();
+    const voiceList = window.speechSynthesis.getVoices();
+    const selectedVoice = voiceList.find(voice => voice.lang.replace("_", "-").toLowerCase() === locale.toLowerCase())
+        || voiceList.find(voice => voice.lang.toLowerCase().startsWith(locale.slice(0, 2).toLowerCase()));
+    if (selectedVoice) utterance.voice = selectedVoice;
+    updateCompanionAvatarActivity("Speaking with you...");
+    utterance.lang = locale;
     utterance.rate = 0.95;
     utterance.pitch = 1;
     utterance.onstart = function () {
-        updateVoiceStatus("SeniorCare AI is speaking...");
+        const languageNames = { en: "English", hi: "Hindi", kn: "Kannada" };
+        updateVoiceStatus(selectedVoice || locale === "en-IN"
+            ? "SeniorCare AI is speaking..."
+            : `The reply is in ${languageNames[getCompanionLanguage()]}. This device has no matching speech voice, so the text reply is available on screen.`);
     };
     utterance.onend = function () {
         updateVoiceStatus("AI finished speaking. Listening again...");
+        updateCompanionAvatarActivity(automaticCompanionEnabled ? "Listening to you..." : "Ready to listen");
         if (automaticCompanionEnabled) window.setTimeout(startVoiceInput, 500);
     };
     utterance.onerror = function () {
         updateVoiceStatus("Voice playback is unavailable.");
+        updateCompanionAvatarActivity("Ready to listen");
         if (automaticCompanionEnabled) window.setTimeout(startVoiceInput, 500);
     };
     window.speechSynthesis.speak(utterance);
@@ -174,7 +393,22 @@ function stopSpeaking() {
 // ==========================================
 
 
-function detectSpokenMood(transcript) {
+function detectSpokenMoodLegacy(transcript) {
+    const spoken = transcript.toLowerCase();
+    if (/[\u0900-\u097f]/.test(spoken)) {
+        if (spoken.includes("बहुत खुश")) return "Very Happy";
+        if (spoken.includes("खुश")) return "Happy";
+        if (spoken.includes("ठीक")) return "Okay";
+        if (spoken.includes("अकेला") || spoken.includes("अकेली") || spoken.includes("अकेलापन")) return "Lonely";
+        if (spoken.includes("दुखी") || spoken.includes("उदास")) return "Sad";
+    }
+    if (/[\u0c80-\u0cff]/.test(spoken)) {
+        if (spoken.includes("ತುಂಬಾ ಸಂತೋಷ")) return "Very Happy";
+        if (spoken.includes("ಸಂತೋಷ")) return "Happy";
+        if (spoken.includes("ಪರವಾಗಿಲ್ಲ") || spoken.includes("ಸರಿ")) return "Okay";
+        if (spoken.includes("ಒಂಟಿ") || spoken.includes("ಒಂಟಿತನ")) return "Lonely";
+        if (spoken.includes("ದುಃಖ") || spoken.includes("ಖಿನ್ನ")) return "Sad";
+    }
     const text = transcript.toLowerCase().replace(/[?']/g, " ").replace(/[^a-z\s]/g, " ").replace(/\s+/g, " ").trim();
     if (/\b(not|never|dont|do not|isnt|arent)\s+(feeling\s+)?(very\s+)?(happy|sad|lonely|okay|ok)\b/.test(text)) {
         return null;
@@ -187,18 +421,40 @@ function detectSpokenMood(transcript) {
     return null;
 }
 
+function detectSpokenMood(transcript) {
+    const spoken = String(transcript || "").toLowerCase();
+    if (/\b(?:not|never|dont|don't|do not)\s+(?:feeling\s+)?(?:very\s+)?(?:happy|sad|lonely|okay|ok)\b/.test(spoken)) return null;
+    if (spoken.includes("\u092c\u0939\u0941\u0924 \u0916\u0941\u0936")) return "Very Happy";
+    if (spoken.includes("\u0916\u0941\u0936")) return "Happy";
+    if (spoken.includes("\u0920\u0940\u0915")) return "Okay";
+    if (["\u0905\u0915\u0947\u0932\u093e", "\u0905\u0915\u0947\u0932\u0940", "\u0905\u0915\u0947\u0932\u093e\u092a\u0928"].some(word => spoken.includes(word))) return "Lonely";
+    if (["\u0926\u0941\u0916\u0940", "\u0909\u0926\u093e\u0938"].some(word => spoken.includes(word))) return "Sad";
+    if (spoken.includes("\u0CA4\u0CC1\u0C82\u0CAC\u0CBE \u0CB8\u0C82\u0CA4\u0CCB\u0CB7")) return "Very Happy";
+    if (spoken.includes("\u0CB8\u0C82\u0CA4\u0CCB\u0CB7")) return "Happy";
+    if (["\u0CAA\u0CB0\u0CB5\u0CBE\u0C97\u0CBF\u0CB2\u0CCD\u0CB2", "\u0CB8\u0CB0\u0CBF"].some(word => spoken.includes(word))) return "Okay";
+    if (["\u0C92\u0C82\u0C9F\u0CBF", "\u0C92\u0C82\u0C9F\u0CBF\u0CA4\u0CA8"].some(word => spoken.includes(word))) return "Lonely";
+    if (["\u0CA6\u0CC1\u0C83\u0C96", "\u0C96\u0CBF\u0CA8\u0CCD\u0CA8"].some(word => spoken.includes(word))) return "Sad";
+    const text = spoken.replace(/[?']/g, " ").replace(/[^a-z\s]/g, " ").replace(/\s+/g, " ").trim();
+    if (/\b(very happy|really happy|extremely happy)\b/.test(text)) return "Very Happy";
+    if (/\blonely\b/.test(text)) return "Lonely";
+    if (/\bsad\b/.test(text)) return "Sad";
+    if (/\b(okay|ok|alright)\b/.test(text)) return "Okay";
+    if (/\bhappy\b/.test(text)) return "Happy";
+    return null;
+}
+
 async function handleRecognizedSpeech(transcript) {
     if (automaticCompanionEnabled && moodCheckinAwaitingResponse) {
         const mood = detectSpokenMood(transcript);
-        if (!mood) {
-            updateVoiceStatus("Please say one check-in option: Very Happy, Happy, Okay, Sad, or Lonely.");
-            speakAIReply("For your daily check-in, please say one of these options: Very Happy, Happy, Okay, Sad, or Lonely.");
-            return;
-        }
         moodCheckinAwaitingResponse = false;
-        updateVoiceStatus("Saving your spoken mood check-in...");
         chatInput.value = transcript;
-        await sendPhotoMessage(true, mood);
+        if (mood) {
+            updateVoiceStatus("Saving your spoken check-in and sending your message...");
+            await sendPhotoMessage(true, mood);
+        } else {
+            updateVoiceStatus("I heard you. Sending your message to the companion...");
+            await sendPhotoMessage(true);
+        }
         return;
     }
 
@@ -211,6 +467,9 @@ async function sendPhotoMessage(voiceInput = false, checkinMood = null) {
     const message = chatInput.value.trim();
     const automaticRequest = automaticCompanionEnabled;
     if (!message) return;
+
+    updateCompanionAvatarMood(message);
+    updateCompanionAvatarActivity("Thinking about what you said...");
 
     if (checkinMood) {
         try {
@@ -262,7 +521,9 @@ async function sendPhotoMessage(voiceInput = false, checkinMood = null) {
                 message: message,
                 history: previousHistory,
                 photo_analysis: photoAnalysis,
-                voice_input: voiceInput === true
+                emotion: detectedEmotion,
+                voice_input: voiceInput === true,
+                language: getCompanionLanguage()
             })
         });
 
@@ -273,6 +534,7 @@ async function sendPhotoMessage(voiceInput = false, checkinMood = null) {
         }
 
         loading.textContent = data.reply;
+        updateCompanionAvatarActivity("Here with you");
 
         conversationHistory.push({
             role: "assistant",
@@ -324,6 +586,7 @@ async function openCamera() {
         closeCamera();
         photoData = null;
         photoAnalysis = "";
+        detectedEmotion = "UNKNOWN";
         conversationHistory = [];
         preview.hidden = true;
         if (analyzeButton) analyzeButton.disabled = true;
@@ -387,20 +650,37 @@ async function capturePhoto(automaticFlow = false) {
         if (!blob || blob.size > 5 * 1024 * 1024) {
             throw new Error("The captured photo is too large. Please try again.");
         }
+
+        let sharingWarning = "";
+        const photoForm = new FormData();
+        photoForm.append("photo", blob, "senior-photo.jpg");
+        try {
+            const shareResponse = await fetch("/api/senior/photo", {
+                method: "POST",
+                body: photoForm
+            });
+            await readPhotoApiResponse(shareResponse, "Photo sharing");
+        } catch (shareError) {
+            sharingWarning = `The photo was not shared with your caregiver: ${shareError.message} `;
+            console.warn(sharingWarning);
+        }
+
         preview.src = photoData;
         preview.hidden = false;
         closeCamera();
         conversationHistory = [];
         photoAnalysis = "";
-        result.textContent = "Photo captured. AI is analyzing it now...";
-        await analyzePhoto(automaticFlow);
+        result.textContent = `${sharingWarning}AI is analyzing the photo now.`;
+        updateAutomaticControls(true, `${sharingWarning}AI is analyzing the photo now.`);
+        await analyzePhoto(automaticFlow, sharingWarning);
     } catch (error) {
         console.error(error);
-        result.textContent = error.message;
+        closeCamera();
+        result.textContent = error.message || "The photo could not be shared. Please try again.";
         if (automaticCompanionEnabled) {
             automaticCompanionEnabled = false;
             localStorage.removeItem(automaticConsentKey);
-            updateAutomaticControls(false, "Automatic photo capture failed. Try enabling the companion again.");
+            updateAutomaticControls(false, `Automatic photo capture stopped: ${error.message || "photo sharing failed."}`);
         }
     }
 }
@@ -409,7 +689,7 @@ async function capturePhoto(automaticFlow = false) {
 // AUTOMATIC FACE ANALYSIS
 // ==========================================
 
-async function analyzePhoto(automaticFlow = false) {
+async function analyzePhoto(automaticFlow = false, sharingWarning = "") {
     if (!photoData) {
         result.textContent = "No photo is available to analyze.";
         return;
@@ -424,36 +704,35 @@ async function analyzePhoto(automaticFlow = false) {
         const blob = await (await fetch(photoData)).blob();
         const formData = new FormData();
         formData.append("photo", blob, "camera-photo.jpg");
+        formData.append("language", getCompanionLanguage());
         const response = await fetch("/api/analyze-photo", { method: "POST", body: formData });
-        const data = await response.json();
-        if (!response.ok || data.status !== "success") {
-            throw new Error(data.message || "Photo analysis failed.");
-        }
+        const data = await readPhotoApiResponse(response, "Photo analysis");
         photoAnalysis = data.analysis;
-        result.textContent = photoAnalysis;
+        detectedEmotion = ["ANGRY", "SAD", "HAPPY", "NEUTRAL", "UNKNOWN"].includes(data.emotion)
+            ? data.emotion
+            : "UNKNOWN";
+        result.textContent = `${sharingWarning}Photo analysis is complete.`;
         if (automaticFlow && !automaticCompanionEnabled) return;
-        addChatMessage(photoAnalysis, "bot");
-        conversationHistory.push({ role: "assistant", content: photoAnalysis });
         if (automaticFlow) {
             moodCheckinAwaitingResponse = true;
-            const moodPrompt = "For your daily check-in, say one option: Very Happy, Happy, Okay, Sad, or Lonely. I will save the mood you say.";
+            const moodPrompt = await getMoodPrompt();
             addChatMessage(moodPrompt, "bot");
             conversationHistory.push({ role: "assistant", content: moodPrompt });
-            speakAIReply(photoAnalysis + " " + moodPrompt);
+            speakAIReply(moodPrompt);
         } else {
-            speakAIReply(photoAnalysis);
+            const opening = await getCompanionOpening();
+            addChatMessage(opening, "bot");
+            conversationHistory.push({ role: "assistant", content: opening });
+            speakAIReply(opening);
         }
     } catch (error) {
         console.error("Analysis error:", error);
         result.textContent = "Photo analysis failed: " + error.message;
-        if (!automaticFlow || automaticCompanionEnabled) {
-            addChatMessage("I couldn't analyze the photo, but I'm here with you. How are you feeling today?", "bot");
-        }
         if (automaticFlow && automaticCompanionEnabled) {
             moodCheckinAwaitingResponse = true;
-            const fallbackPrompt = "For your daily check-in, say one option: Very Happy, Happy, Okay, Sad, or Lonely. I will save the mood you say.";
+            const fallbackPrompt = await getMoodPrompt();
             addChatMessage(fallbackPrompt, "bot");
-            speakAIReply("I couldn't analyze the photo, but I'm here with you. " + fallbackPrompt);
+            speakAIReply(fallbackPrompt);
         }
     } finally {
         if (analyzeButton) {
@@ -487,6 +766,22 @@ if (chatInput) {
     });
 }
 
+
+async function removeSharedPhoto() {
+    if (sharedPhotoDeleteStatus) sharedPhotoDeleteStatus.textContent = "Removing shared photo...";
+    try {
+        const response = await fetch("/api/senior/photo", { method: "DELETE" });
+        const data = await response.json();
+        if (!response.ok || data.status !== "success") {
+            throw new Error(data.message || "Could not remove the shared photo.");
+        }
+        if (preview) preview.hidden = true;
+        photoData = null;
+        if (sharedPhotoDeleteStatus) sharedPhotoDeleteStatus.textContent = data.message;
+    } catch (error) {
+        if (sharedPhotoDeleteStatus) sharedPhotoDeleteStatus.textContent = error.message;
+    }
+}
 
 function updateAutomaticControls(enabled, message) {
     if (automaticStartButton) automaticStartButton.hidden = enabled;
@@ -559,6 +854,9 @@ if (automaticStartButton) {
 }
 if (automaticStopButton) {
     automaticStopButton.addEventListener("click", stopAutomaticCompanion);
+}
+if (removeSharedPhotoButton) {
+    removeSharedPhotoButton.addEventListener("click", removeSharedPhoto);
 }
 
 // ==========================================
