@@ -15,6 +15,7 @@ from google.genai import types
 from PIL import Image, UnidentifiedImageError
 
 
+
 # ==========================================
 # CONFIGURATION
 # ==========================================
